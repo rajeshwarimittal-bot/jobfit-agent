@@ -348,7 +348,7 @@ RESUME:
 {resume[:6000]}
 
 Write the report with these sections:
-1. **Fit: {score['score']}/100 | ATS: {score.get('ats_score', 'n/a')}/100** + one-line verdict (apply now / apply after tweaks / stretch role)
+1. **Verdict:** one line (apply now / apply after tweaks / stretch role). Do NOT repeat the fit or ATS numbers; a scorecard with them is shown above your text.
 2. **What you match** and **Gaps** (with one quick way to close each real gap)
 3. **ATS fixes**: list each FIX check with its fix; then "Add these exact keywords (only if true for you)": the missing keywords exactly as the posting writes them, noting which ones the resume already shows in different words
 4. **ATS-friendly resume bullets** (4-5): start with an action verb, use the posting's exact keywords, include a number where the resume supports one (otherwise write [add number]), plain text, no invented experience
@@ -470,9 +470,33 @@ def tracker_table(apps: list) -> str:
 
 
 
+def _bar(n) -> str:
+    try:
+        n = max(0, min(100, int(n)))
+    except (TypeError, ValueError):
+        n = 0
+    full = round(n / 10)
+    return "🟩" * full + "⬜" * (10 - full)
+
+
+def scorecard(posting: dict, score: dict) -> str:
+    fit = score.get("score", 0) or 0
+    ats = score.get("ats_score", 0) or 0
+    must = len(score.get("must_matched", []))
+    must_total = must + len(score.get("must_missing", []))
+    role = posting.get("role") or "This role"
+    company = posting.get("company") or ""
+    title = f"{role} at {company}" if company else role
+    return (f"## 🎯 {title}\n\n"
+            "| Score | | |\n|---|---|---|\n"
+            f"| **Fit** | **{fit}/100** | {_bar(fit)} |\n"
+            f"| **ATS** | **{ats}/100** | {_bar(ats)} |\n"
+            f"| **Required skills** | **{must}/{must_total}** matched | |\n\n---\n\n")
+
+
 async def finish(ctx: Context, sid: str, p: dict, note: str = ""):
     """Write the final report and send it to the user."""
-    report = write_report(p["posting"], p["score"], p["resume"])
+    report = scorecard(p["posting"], p["score"]) + write_report(p["posting"], p["score"], p["resume"])
     report += people_links(p["posting"].get("role", ""), p["posting"].get("company", ""), p["resume"])
     if note:
         report = f"_{note}_\n\n{report}"
