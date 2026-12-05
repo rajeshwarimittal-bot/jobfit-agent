@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="B" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F0B2E"/><stop offset="0.6" stop-color="#1E1B4B"/><stop offset="1" stop-color="#0C4A6E"/></linearGradient>
+<radialGradient id="o1"><stop offset="0" stop-color="#7C3AED" stop-opacity="0.5"/><stop offset="1" stop-color="#7C3AED" stop-opacity="0"/></radialGradient>
+<radialGradient id="o2"><stop offset="0" stop-color="#0EA5E9" stop-opacity="0.4"/><stop offset="1" stop-color="#0EA5E9" stop-opacity="0"/></radialGradient>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#C4B5FD"/></marker></defs>
+<rect width="1600" height="900" fill="url(#B)"/><circle cx="250" cy="120" r="380" fill="url(#o1)"/><circle cx="1400" cy="850" r="380" fill="url(#o2)"/>
+<text x="800" y="76" text-anchor="middle" font-family="Inter" font-weight="800" font-size="46" fill="#FFFFFF">How JobFit works</text>
+<text x="800" y="114" text-anchor="middle" font-family="Inter" font-weight="500" font-size="22" fill="#A5B4FC">4 agents on Fetch.ai Agentverse · Agent Chat Protocol · ASI:One</text>
+<rect x="70" y="400" width="230" height="150" rx="24" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2"/>
+<text x="185" y="462" text-anchor="middle" font-family="Inter" font-weight="800" font-size="28" fill="#FFFFFF">You</text>
+<text x="185" y="500" text-anchor="middle" font-family="Inter" font-weight="500" font-size="20" fill="#CBD5E1">in ASI:One chat</text>
+<line x1="300" y1="475" x2="388" y2="475" stroke="#C4B5FD" stroke-width="4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="344" y="455" text-anchor="middle" font-family="Inter" font-size="15" fill="#A5B4FC">Chat</text>
+<text x="344" y="510" text-anchor="middle" font-family="Inter" font-size="15" fill="#A5B4FC">Protocol</text>
+<rect x="395" y="275" width="440" height="400" rx="24" fill="#FFFFFF" fill-opacity="0.07" stroke="#34D399" stroke-opacity="0.7" stroke-width="2"/><g transform="translate(419 297) scale(0.1328125)">
+  <defs>
+    <linearGradient id="bg_coach" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="glow_coach" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge_coach" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="sh_coach" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1E1B4B" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg_coach)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow_coach)"/>
+  <g filter="url(#sh_coach)" transform="rotate(-7 250 250)">
+    <rect x="138" y="104" width="220" height="284" rx="26" fill="#FFFFFF"/>
+    <circle cx="186" cy="156" r="22" fill="#C7D2FE"/>
+    <rect x="220" y="140" width="104" height="13" rx="6.5" fill="#A5B4FC"/>
+    <rect x="220" y="162" width="70" height="11" rx="5.5" fill="#E0E7FF"/>
+    <rect x="166" y="206" width="164" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="232" width="140" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="258" width="154" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="296" width="96" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="322" width="120" height="12" rx="6" fill="#E0E7FF"/>
+  </g>
+  <g filter="url(#sh_coach)">
+    <circle cx="352" cy="358" r="78" fill="url(#badge_coach)"/>
+    <circle cx="352" cy="358" r="78" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+    <path d="M318 360 l24 24 l46 -50" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</g><text x="503" y="341" font-family="Inter" font-weight="800" font-size="30" fill="#FFFFFF">JobFit Coach</text><text x="423" y="411" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Chats with you, orchestrates</text><text x="423" y="445" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Writes the fit report</text><text x="423" y="479" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• ATS resume + follow-ups</text><text x="423" y="513" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• LinkedIn notes + links</text><text x="423" y="547" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Application tracker</text><text x="423" y="581" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Finishes alone if a helper is slow</text>
+<rect x="1060" y="150" width="470" height="200" rx="24" fill="#FFFFFF" fill-opacity="0.07" stroke="#FB923C" stroke-opacity="0.7" stroke-width="2"/><g transform="translate(1084 172) scale(0.1328125)">
+  <defs>
+    <linearGradient id="bg_reader" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="glow_reader" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge_reader" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#F97316"/>
+    </linearGradient>
+    <filter id="sh_reader" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1E1B4B" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg_reader)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow_reader)"/>
+  <g filter="url(#sh_reader)" transform="rotate(-7 250 250)">
+    <rect x="138" y="104" width="220" height="284" rx="26" fill="#FFFFFF"/>
+    <circle cx="186" cy="156" r="22" fill="#C7D2FE"/>
+    <rect x="220" y="140" width="104" height="13" rx="6.5" fill="#A5B4FC"/>
+    <rect x="220" y="162" width="70" height="11" rx="5.5" fill="#E0E7FF"/>
+    <rect x="166" y="206" width="164" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="232" width="140" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="258" width="154" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="296" width="96" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="322" width="120" height="12" rx="6" fill="#E0E7FF"/>
+  </g>
+  <g filter="url(#sh_reader)">
+    <circle cx="352" cy="358" r="78" fill="url(#badge_reader)"/>
+    <circle cx="352" cy="358" r="78" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+    <circle cx="344" cy="350" r="26" fill="none" stroke="#FFFFFF" stroke-width="13"/><path d="M363 369 l22 22" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round"/>
+  </g>
+</g><text x="1168" y="216" font-family="Inter" font-weight="800" font-size="30" fill="#FFFFFF">Posting Reader</text><text x="1088" y="278" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Reads the job link or text</text><text x="1088" y="312" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Extracts required + preferred skills</text><path d="M835 475 C 950 475, 950 250, 1056 250" fill="none" stroke="#C4B5FD" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)" opacity="0.85"/><rect x="1060" y="375" width="470" height="200" rx="24" fill="#FFFFFF" fill-opacity="0.07" stroke="#F472B6" stroke-opacity="0.7" stroke-width="2"/><g transform="translate(1084 397) scale(0.1328125)">
+  <defs>
+    <linearGradient id="bg_scorer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="glow_scorer" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge_scorer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F472B6"/>
+      <stop offset="1" stop-color="#DB2777"/>
+    </linearGradient>
+    <filter id="sh_scorer" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1E1B4B" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg_scorer)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow_scorer)"/>
+  <g filter="url(#sh_scorer)" transform="rotate(-7 250 250)">
+    <rect x="138" y="104" width="220" height="284" rx="26" fill="#FFFFFF"/>
+    <circle cx="186" cy="156" r="22" fill="#C7D2FE"/>
+    <rect x="220" y="140" width="104" height="13" rx="6.5" fill="#A5B4FC"/>
+    <rect x="220" y="162" width="70" height="11" rx="5.5" fill="#E0E7FF"/>
+    <rect x="166" y="206" width="164" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="232" width="140" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="258" width="154" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="296" width="96" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="322" width="120" height="12" rx="6" fill="#E0E7FF"/>
+  </g>
+  <g filter="url(#sh_scorer)">
+    <circle cx="352" cy="358" r="78" fill="url(#badge_scorer)"/>
+    <circle cx="352" cy="358" r="78" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+    <path d="M310 378 a42 42 0 0 1 84 0" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.55"/><path d="M310 378 a42 42 0 0 1 70 -31" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/><path d="M352 378 l22 -28" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/><circle cx="352" cy="378" r="9" fill="#FFFFFF"/>
+  </g>
+</g><text x="1168" y="441" font-family="Inter" font-weight="800" font-size="30" fill="#FFFFFF">Fit Scorer</text><text x="1088" y="503" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Rule-based fit score (no guessing)</text><text x="1088" y="537" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• ATS score: keywords + format</text><path d="M835 475 C 950 475, 950 475, 1056 475" fill="none" stroke="#C4B5FD" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)" opacity="0.85"/><rect x="1060" y="600" width="470" height="200" rx="24" fill="#FFFFFF" fill-opacity="0.07" stroke="#60A5FA" stroke-opacity="0.7" stroke-width="2"/><g transform="translate(1084 622) scale(0.1328125)">
+  <defs>
+    <linearGradient id="bg_interviewer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <radialGradient id="glow_interviewer" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge_interviewer" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <filter id="sh_interviewer" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1E1B4B" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg_interviewer)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow_interviewer)"/>
+  <g filter="url(#sh_interviewer)" transform="rotate(-7 250 250)">
+    <rect x="138" y="104" width="220" height="284" rx="26" fill="#FFFFFF"/>
+    <circle cx="186" cy="156" r="22" fill="#C7D2FE"/>
+    <rect x="220" y="140" width="104" height="13" rx="6.5" fill="#A5B4FC"/>
+    <rect x="220" y="162" width="70" height="11" rx="5.5" fill="#E0E7FF"/>
+    <rect x="166" y="206" width="164" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="232" width="140" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="258" width="154" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="296" width="96" height="12" rx="6" fill="#E0E7FF"/>
+    <rect x="166" y="322" width="120" height="12" rx="6" fill="#E0E7FF"/>
+  </g>
+  <g filter="url(#sh_interviewer)">
+    <circle cx="352" cy="358" r="78" fill="url(#badge_interviewer)"/>
+    <circle cx="352" cy="358" r="78" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+    <rect x="334" y="312" width="36" height="58" rx="18" fill="#FFFFFF"/>
+    <path d="M318 356 a34 34 0 0 0 68 0" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+    <path d="M352 390 v16 M336 408 h32" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</g><text x="1168" y="666" font-family="Inter" font-weight="800" font-size="30" fill="#FFFFFF">Interview Coach</text><text x="1088" y="728" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• Role-specific mock interview</text><text x="1088" y="762" font-family="Inter" font-weight="500" font-size="22" fill="#CBD5E1">• STAR scoring + better answers</text><path d="M835 475 C 950 475, 950 700, 1056 700" fill="none" stroke="#C4B5FD" stroke-width="3" marker-start="url(#ar)" marker-end="url(#ar)" opacity="0.85"/><text x="800" y="866" text-anchor="middle" font-family="Inter" font-weight="500" font-size="20" fill="#94A3B8">Paste a job + resume → fit &amp; ATS scores, tailored bullets, cover note, interview practice, tracker — in about a minute</text></svg>
