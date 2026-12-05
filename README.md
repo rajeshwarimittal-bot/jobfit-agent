@@ -26,6 +26,8 @@ JobFit tailors an application in about a minute, entirely inside an ASI:One chat
 - answers **follow-up questions**, such as "make bullet 2 shorter" or "how do I explain the SQL gap?"
 
 ## Architecture
+![How JobFit works](assets/jobfit-architecture.png)
+
 ```
  User (ASI:One chat)
         │  Agent Chat Protocol
