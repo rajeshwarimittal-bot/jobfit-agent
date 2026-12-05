@@ -31,6 +31,25 @@ try:  # ASI:One interactive cards ride on MetadataContent (Agent Chat Protocol 0
 except Exception:  # noqa: BLE001
     MetadataContent = None
 
+try:  # Agent Payment Protocol (seller role)
+    from uagents_core.contrib.protocols.payment import (
+        CancelPayment,
+        CommitPayment,
+        CompletePayment,
+        Funds,
+        RejectPayment,
+        RequestPayment,
+        payment_protocol_spec,
+    )
+except Exception:  # noqa: BLE001
+    payment_protocol_spec = None
+
+# Premium recruiter outreach pack, paid in TESTNET FET (no real money) for the demo
+PREMIUM_FET = "0.5"
+PREMIUM_AFET = 500_000_000_000_000_000  # 0.5 FET in atestfet
+FET_NETWORK = "stable-testnet"
+FET_REST = "https://rest-dorado.fetch.ai"
+
 READER_ADDRESS = "agent1qvqpyr9tm3vylgz2mjn723afju9lwzgcu5uzntwwup94dk3tzsunv49p4qf"
 SCORER_ADDRESS = "agent1q2e8cfspg2reqjpdcd6ute673htr3uqwvhyu96rlx96z5dwz8nru5lm6r4e"
 INTERVIEWER_ADDRESS = "agent1qvkg9ck0pe6uf02pmy6z96gv2r9gl9jun4mlwzspu40p8xnvketq785wljz"
@@ -298,6 +317,49 @@ def ats_check(must_have: List[str], nice_to_have: List[str], resume_text: str) -
 
 agent = Agent()
 chat_proto = Protocol(spec=chat_protocol_spec)
+try:
+    payment_proto = Protocol(spec=payment_protocol_spec, role="seller") if payment_protocol_spec else None
+except Exception:  # noqa: BLE001  (older uagents without protocol roles)
+    payment_proto = None
+
+
+def wallet_address() -> str:
+    try:
+        return str(agent.wallet.address())
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def verify_fet_payment(tx_hash: str, recipient: str) -> bool:
+    """Check on the Fetch.ai testnet ledger that tx_hash sent >= PREMIUM_FET to recipient."""
+    try:
+        r = requests.get(f"{FET_REST}/cosmos/tx/v1beta1/txs/{tx_hash}", timeout=15)
+        if r.status_code != 200:
+            return False
+        data = r.json()
+        if data.get("tx_response", {}).get("code", 1) != 0:
+            return False
+        for m in data.get("tx", {}).get("body", {}).get("messages", []):
+            if m.get("@type", "").endswith("MsgSend") and m.get("to_address") == recipient:
+                for coin in m.get("amount", []):
+                    if coin.get("denom") in ("atestfet", "afet") and int(coin.get("amount", "0")) >= PREMIUM_AFET:
+                        return True
+    except Exception:  # noqa: BLE001
+        return False
+    return False
+
+
+def outreach_pack(posting: dict, resume: str) -> str:
+    return llm_text(
+        "You are a career coach writing a recruiter outreach pack for a student. Use ONLY facts from the resume; "
+        "write [add detail] where a fact is missing. Plain markdown, concise.",
+        f"ROLE: {posting.get('role', '')} at {posting.get('company', '')}\n"
+        f"JOB SUMMARY: {posting.get('summary', '')}\n\nRESUME:\n{resume[:3500]}\n\n"
+        "Write: 1) a 120-word cold email to the hiring manager with a subject line, 2) a 300-character LinkedIn "
+        "connection note for a recruiter, 3) a follow-up email for 7 days later, 4) a thank-you note after an "
+        "interview, 5) a 2-week outreach schedule as a short table (Day | Action).",
+        1500,
+    )
 
 WELCOME = (
     "Hi! I'm **JobFit**, your job application agent.\n\n"
@@ -349,6 +411,7 @@ def next_steps_card(posting: dict, score: dict) -> ChatMessage:
                 {"label": "Practice interview", "selection": {"action": "practice_interview"}, "primary": True},
                 {"label": "ATS-friendly resume", "selection": {"action": "ats_resume"}},
                 {"label": "My applications", "selection": {"action": "my_applications"}},
+                {"label": "Premium outreach pack", "selection": {"action": "premium"}},
             ],
         },
     )
@@ -388,6 +451,7 @@ CARD_ACTIONS = {
     "practice_interview": "practice interview",
     "ats_resume": "ATS resume",
     "my_applications": "my applications",
+    "premium": "premium",
 }
 STATUS_ACTIONS = {"mark_applied": "applied to", "mark_interviewing": "got an interview at", "mark_offer": "got an offer from"}
 
@@ -406,7 +470,7 @@ def translate_card_reply(text: str, apps: list) -> str:
         action = str(sel.get("action", ""))
         company = str(sel.get("company", "")).strip()
     else:
-        m = re.search(r"\b(practice_interview|ats_resume|my_applications|mark_applied|mark_interviewing|mark_offer)\b", t)
+        m = re.search(r"\b(practice_interview|ats_resume|my_applications|premium|mark_applied|mark_interviewing|mark_offer)\b", t)
         if not m:
             return text
         action, company = m.group(1), ""
@@ -734,6 +798,31 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
                                     f"**{post.get('role', 'this role')}** at **{post.get('company', 'the company')}**..."))
         return
 
+    # ---- premium recruiter outreach pack (Agent Payment Protocol, testnet FET)
+    if low_short and re.search(r"\b(premium|outreach pack|unlock|upgrade)\b", low_short):
+        if payment_proto is None:
+            await ctx.send(sender, chat("Premium isn't available on this server yet."))
+            return
+        if not state.get("posting"):
+            await ctx.send(sender, chat("Send a job posting and your resume first, then type **premium** for your outreach pack."))
+            return
+        ref = str(uuid4())
+        recipient = wallet_address() or str(agent.address)
+        ctx.storage.set(f"pay:{ref}", {"user": sender, "recipient": recipient, "created": time.time()})
+        await ctx.send(sender, chat(
+            f"💎 **Premium recruiter outreach pack** for **{state['posting'].get('role', 'this role')}**: a cold email "
+            "to the hiring manager, a LinkedIn note, follow-up and thank-you emails, and a 2-week outreach schedule.\n\n"
+            f"Price: **{PREMIUM_FET} testnet FET** (Fetch.ai test network, no real money). Approve the payment request to unlock it."))
+        await ctx.send(sender, RequestPayment(
+            accepted_funds=[Funds(amount=PREMIUM_FET, currency="FET", payment_method="fet_direct")],
+            recipient=recipient,
+            deadline_seconds=600,
+            reference=ref,
+            description=f"JobFit premium outreach pack ({PREMIUM_FET} testnet FET)",
+            metadata={"fet_network": FET_NETWORK, "mainnet": "false", "agent": "JobFit Coach"},
+        ))
+        return
+
     # ---- application tracker
     if low_short and re.search(r"\b(my applications|my apps|application tracker|show tracker|tracker|my jobs)\b", low_short):
         await ctx.send(sender, tracker_card(load_apps(ctx, sender)))
@@ -921,15 +1010,48 @@ async def fallback(ctx: Context):
             await ctx.send(p["user"], chat("Sorry, something went wrong. Please send the posting and resume again."))
 
 
+if payment_proto is not None:
+
+    @payment_proto.on_message(CommitPayment)
+    async def on_commit(ctx: Context, sender: str, msg: CommitPayment):
+        pending = ctx.storage.get(f"pay:{msg.reference}") if msg.reference else None
+        if not pending:
+            await ctx.send(sender, CancelPayment(transaction_id=msg.transaction_id, reason="Unknown payment reference."))
+            return
+        if not verify_fet_payment(msg.transaction_id, pending["recipient"]):
+            ctx.logger.warning(f"Payment not verified: {msg.transaction_id}")
+            await ctx.send(sender, CancelPayment(transaction_id=msg.transaction_id,
+                                                 reason="Could not verify the testnet FET transfer on-chain."))
+            await ctx.send(sender, chat("⚠️ I couldn't verify that payment on the Fetch.ai testnet, so nothing was charged "
+                                        "for the pack. Please try **premium** again."))
+            return
+        await ctx.send(sender, CompletePayment(transaction_id=msg.transaction_id))
+        ctx.storage.set(f"pay:{msg.reference}", None)
+        state = ctx.storage.get(f"s:{pending['user']}") or new_state()
+        try:
+            pack = outreach_pack(state.get("posting") or {}, state.get("resume") or "")
+        except Exception as e:  # noqa: BLE001
+            ctx.logger.error(f"outreach pack failed: {e}")
+            pack = "Sorry, I hit an error writing your pack. Type **premium** again and I'll retry for free."
+        await ctx.send(pending["user"], chat("✅ Payment verified on the Fetch.ai testnet. Here is your **premium outreach pack**:\n\n" + pack))
+
+    @payment_proto.on_message(RejectPayment)
+    async def on_reject(ctx: Context, sender: str, msg: RejectPayment):
+        await ctx.send(sender, chat("No problem, payment cancelled. Everything else in JobFit stays free."))
+
+
 @agent.on_event("startup")
 async def startup(ctx: Context):
     ctx.logger.info(f"JobFit Coach ready at {agent.address}")
     ctx.logger.info(f"Reader: {READER_ADDRESS}")
     ctx.logger.info(f"Scorer: {SCORER_ADDRESS}")
     ctx.logger.info(f"Interviewer: {INTERVIEWER_ADDRESS}")
+    ctx.logger.info(f"Payment protocol: {'on' if payment_proto else 'off'} | wallet: {wallet_address() or 'n/a'}")
 
 
 agent.include(chat_proto, publish_manifest=True)
+if payment_proto is not None:
+    agent.include(payment_proto, publish_manifest=True)
 
 if __name__ == "__main__":
     agent.run()
