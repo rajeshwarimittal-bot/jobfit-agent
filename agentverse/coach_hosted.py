@@ -798,6 +798,24 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
                                     f"**{post.get('role', 'this role')}** at **{post.get('company', 'the company')}**..."))
         return
 
+    # ---- manual payment proof: "paid <tx hash>"
+    m_paid = re.match(r"^paid\s+([a-f0-9]{64})$", low_short) if low_short else None
+    if m_paid:
+        ref = ctx.storage.get(f"paylast:{sender}")
+        pending = ctx.storage.get(f"pay:{ref}") if ref else None
+        if not pending:
+            await ctx.send(sender, chat("I don't have an open payment request for you. Type **premium** first."))
+            return
+        tx = m_paid.group(1).upper()
+        if not verify_fet_payment(tx, pending["recipient"]):
+            await ctx.send(sender, chat(f"⚠️ I couldn't find a {PREMIUM_FET} testnet FET transfer to my wallet in that transaction yet. "
+                                        "Check the hash, wait a few seconds, and try again."))
+            return
+        ctx.storage.set(f"pay:{ref}", None)
+        pack = outreach_pack(state.get("posting") or {}, state.get("resume") or "")
+        await ctx.send(sender, chat("✅ Payment verified on the Fetch.ai testnet. Here is your **premium outreach pack**:\n\n" + pack))
+        return
+
     # ---- premium recruiter outreach pack (Agent Payment Protocol, testnet FET)
     if low_short and re.search(r"\b(premium|outreach pack|unlock|upgrade)\b", low_short):
         if payment_proto is None:
@@ -809,10 +827,13 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         ref = str(uuid4())
         recipient = wallet_address() or str(agent.address)
         ctx.storage.set(f"pay:{ref}", {"user": sender, "recipient": recipient, "created": time.time()})
+        ctx.storage.set(f"paylast:{sender}", ref)
         await ctx.send(sender, chat(
             f"💎 **Premium recruiter outreach pack** for **{state['posting'].get('role', 'this role')}**: a cold email "
             "to the hiring manager, a LinkedIn note, follow-up and thank-you emails, and a 2-week outreach schedule.\n\n"
-            f"Price: **{PREMIUM_FET} testnet FET** (Fetch.ai test network, no real money). Approve the payment request to unlock it."))
+            f"Price: **{PREMIUM_FET} testnet FET** (Fetch.ai test network, no real money). Approve the payment request to unlock it.\n\n"
+            f"No payment button? Send {PREMIUM_FET} testnet FET to `{recipient}` from any Fetch testnet wallet, then reply "
+            "**paid** followed by the transaction hash."))
         await ctx.send(sender, RequestPayment(
             accepted_funds=[Funds(amount=PREMIUM_FET, currency="FET", payment_method="fet_direct")],
             recipient=recipient,
