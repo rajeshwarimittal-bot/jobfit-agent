@@ -334,6 +334,18 @@ JOB_SIGNALS = [
     r"\b(about the (job|role)|job description)\b",
 ]
 
+def is_interview_request(low: str) -> bool:
+    """Forgiving match for 'practice interview' (typos like 'pratice', 'practise' included)."""
+    if len(low) > 60 or "interview" not in low:
+        return False
+    if re.search(r"\b(got|have|had|scheduled)\b.*\binterview\s+(at|with|for)\b", low):
+        return False  # tracker update, not a mock interview
+    if re.search(r"\b(stop|end|quit|cancel)\b", low):
+        return False
+    return bool(re.search(r"\b(pr\w*c\w*|pra\w*|mock|start|begin|do|run|prep\w*|interview\s+me|let'?s)\b", low)
+                or low.strip() == "interview")
+
+
 def classify(text: str) -> dict:
     """Decide whether a message contains a job posting, a resume, or a question."""
     if len(text) < 60 and not URL_RE.search(text):
@@ -589,7 +601,7 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         return
 
     # ---- start a mock interview
-    if low_short and re.search(r"\b(practice interview|mock interview|interview me|start (an |the )?interview|interview practice)\b", low_short):
+    if low_short and is_interview_request(low_short):
         if not state.get("posting"):
             await ctx.send(sender, chat("Send me a job posting and your resume first, then type **practice interview** "
                                         "and I'll interview you for that exact role."))
@@ -622,6 +634,11 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
     except Exception as e:  # noqa: BLE001
         ctx.logger.error(f"classify failed: {e}")
         kind = {"has_job": False, "has_resume": False}
+    # short replies are never a full resume or job posting
+    if len(text) < 250:
+        kind["has_resume"] = False
+    if len(text) < 200 and not url:
+        kind["has_job"] = False
 
     # keyword backup in case the LLM classifier misreads a message
     low = text.lower()
