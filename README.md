@@ -1,3 +1,5 @@
+![JobFit](assets/jobfit-banner.png)
+
 # JobFit: a multi-agent job application coach
 
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
@@ -18,6 +20,7 @@ JobFit tailors an application in about a minute, entirely inside an ASI:One chat
 - shows the skills you **match** and the **gaps**, with a quick way to close each gap
 - rewrites your **real** experience into tailored resume bullets (it never invents experience)
 - drafts a **cover note** and gives you **5 likely interview questions** with tips
+- writes **two LinkedIn connection notes** (one to a recruiter, one to someone already in the role) and adds **one-click LinkedIn search links** for recruiters, people in that role, and alumni from your school at the company. These are search links, not scraping: you open them while signed in to LinkedIn
 - answers **follow-up questions**, such as "make bullet 2 shorter" or "how do I explain the SQL gap?"
 
 ## Architecture

@@ -13,6 +13,7 @@ job itself so the user is never left waiting.
 import re
 import time
 from datetime import datetime, timezone
+from urllib.parse import quote_plus
 from uuid import uuid4
 
 from uagents import Agent, Context, Protocol
@@ -112,15 +113,39 @@ Write the report with these sections:
 5. **Skills line to paste**: one comma-separated line using the posting's exact terms for skills the resume supports
 6. **Cover note** (4 sentences)
 7. **Likely interview questions** (5, with a one-line tip each)
+8. **Networking notes**: two LinkedIn connection notes, each under 280 characters: one to a recruiter at the company, one to someone already in this role. Specific to this job and the user's real experience; friendly, no begging.
 
-End with: "Reply **ATS resume** for a full ATS-friendly version of your resume." """,
+Do not add a section 9 (it is added automatically). End with: "Reply **ATS resume** for a full ATS-friendly version of your resume." """,
         max_tokens=3000,
     )
+
+
+def people_links(role: str, company: str, resume: str) -> str:
+    """LinkedIn people-search links (no scraping): the user opens them while signed in to LinkedIn."""
+    company = (company or "").strip()
+    if not company or company.lower() in {"unknown", "n/a", "none", "not specified"}:
+        return ""
+    role = (role or "").strip()
+    short_role = re.sub(r"(?i)\b(intern(ship)?|summer|fall|spring|winter|co-?op|20\d\d)\b|\(.*?\)", "", role)
+    short_role = re.sub(r"\s+", " ", short_role).strip(" -,") or role
+    base = "https://www.linkedin.com/search/results/people/?keywords="
+    items = [
+        (f"Recruiters at {company}", f"{company} recruiter"),
+        (f"Campus / university recruiters at {company}", f"{company} university recruiter"),
+        (f"People already working as {short_role} at {company}", f"{short_role} {company}"),
+    ]
+    school = re.search(r"(University of [A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)*|[A-Z][A-Za-z.]+(?: [A-Z][A-Za-z.]+)* (?:State )?University)", resume or "")
+    if school:
+        items.append((f"{school.group(1)} alumni at {company}", f"{company} {school.group(1)}"))
+    links = "\n".join(f"- [{label}]({base}{quote_plus(q)})" for label, q in items)
+    return ("\n\n**9. People to reach out to** (opens LinkedIn search; pick 2-3 people and send the notes above)\n"
+            + links)
 
 
 async def finish(ctx: Context, sid: str, p: dict, note: str = ""):
     """Write the final report and send it to the user."""
     report = write_report(p["posting"], p["score"], p["resume"])
+    report += people_links(p["posting"].get("role", ""), p["posting"].get("company", ""), p["resume"])
     if note:
         report = f"_{note}_\n\n{report}"
     await ctx.send(p["user"], chat(report))
