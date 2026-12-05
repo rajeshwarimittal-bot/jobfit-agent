@@ -323,6 +323,16 @@ RESUME_SIGNALS = [
     r"\b(projects?|certifications?|leadership|relevant courses?)\b",
     r"\b(19|20)\d\d\s*[-–—]\s*((19|20)\d\d|present)\b",
 ]
+JOB_SIGNALS = [
+    r"\b(required|preferred|minimum|basic) qualifications\b|\brequirements:",
+    r"\bresponsibilities\b|what you('|’)ll (do|contribute|bring)",
+    r"\bequal (employment )?opportunity\b",
+    r"\b(compensation|benefits|salary|pay range)\b",
+    r"\b(we are|we're) (looking|seeking|hiring)\b|\bjoin (our|the) team\b",
+    r"\bthis (role|position)\b",
+    r"\b(apply|applicants?|candidates?)\b",
+    r"\b(about the (job|role)|job description)\b",
+]
 
 def classify(text: str) -> dict:
     """Decide whether a message contains a job posting, a resume, or a question."""
@@ -620,16 +630,23 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
     if len(text) > 150 and re.search(r"\b(my resume|resume:|cv:|education:|work experience)\b", low):
         kind["has_resume"] = True
     resume_signals = sum(bool(re.search(p_, low)) for p_ in RESUME_SIGNALS)
-    if len(text) > 300 and resume_signals >= 4:
+    job_signals = sum(bool(re.search(p_, low)) for p_ in JOB_SIGNALS)
+    resume_like = len(text) > 300 and resume_signals >= 4 and job_signals < 3
+    job_like = len(text) > 300 and job_signals >= 3
+    if resume_like:
         kind["has_resume"] = True
+    if job_like:
+        kind["has_job"] = True
     if kind["has_job"] and kind["has_resume"]:
         had_job = bool(state.get("job_url") or state.get("job_text"))
-        if had_job and not state.get("resume"):
+        if job_like and not resume_like:
+            kind["has_resume"] = False
+        elif resume_like and not job_like:
+            kind["has_job"] = False
+        elif had_job and not state.get("resume"):
             kind["has_job"] = False  # we were waiting for a resume
         elif state.get("resume") and not had_job:
             kind["has_resume"] = False  # we were waiting for a job
-        elif resume_signals >= 4:
-            kind["has_job"] = False
         elif "resume" not in low:
             kind["has_resume"] = False
 
