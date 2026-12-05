@@ -26,6 +26,11 @@ from uagents_core.contrib.protocols.chat import (
     chat_protocol_spec,
 )
 
+try:  # ASI:One interactive cards ride on MetadataContent (Agent Chat Protocol 0.3.0)
+    from uagents_core.contrib.protocols.chat import MetadataContent
+except Exception:  # noqa: BLE001
+    MetadataContent = None
+
 READER_ADDRESS = "agent1qvqpyr9tm3vylgz2mjn723afju9lwzgcu5uzntwwup94dk3tzsunv49p4qf"
 SCORER_ADDRESS = "agent1q2e8cfspg2reqjpdcd6ute673htr3uqwvhyu96rlx96z5dwz8nru5lm6r4e"
 INTERVIEWER_ADDRESS = "agent1qvkg9ck0pe6uf02pmy6z96gv2r9gl9jun4mlwzspu40p8xnvketq785wljz"
@@ -312,6 +317,110 @@ def chat(text: str, end: bool = False) -> ChatMessage:
     return ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(), content=content)
 
 
+def card(narration: str, kind: str, payload: dict) -> ChatMessage:
+    """Chat message with an ASI:One interactive card (falls back to plain text)."""
+    content = [TextContent(type="text", text=narration)]
+    if MetadataContent is not None:
+        content.append(MetadataContent(type="metadata", metadata={
+            "card_protocol_version": "1",
+            "requires_card_interaction": "true",
+            "card_kind": kind,
+            "card_payload": json.dumps(payload),
+        }))
+    return ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(), content=content)
+
+
+def next_steps_card(posting: dict, score: dict) -> ChatMessage:
+    must = len(score.get("must_matched", []))
+    total = must + len(score.get("must_missing", []))
+    role = posting.get("role") or "This role"
+    company = posting.get("company") or ""
+    return card(
+        "What would you like to do next? Tap an option, or just type it.",
+        "detail",
+        {
+            "title": f"{role} at {company}" if company else role,
+            "summary_rows": [
+                {"label": "Fit score", "value": f"{score.get('score', 0)}/100"},
+                {"label": "ATS score", "value": f"{score.get('ats_score', 0)}/100"},
+                {"label": "Required skills", "value": f"{must}/{total} matched"},
+            ],
+            "ctas": [
+                {"label": "Practice interview", "selection": {"action": "practice_interview"}, "primary": True},
+                {"label": "ATS-friendly resume", "selection": {"action": "ats_resume"}},
+                {"label": "My applications", "selection": {"action": "my_applications"}},
+            ],
+        },
+    )
+
+
+NEXT_STATUS = {
+    "analyzed": ("Mark as applied", "mark_applied", "info"),
+    "applied": ("Got an interview", "mark_interviewing", "success"),
+    "interviewing": ("Got an offer", "mark_offer", "warning"),
+}
+
+
+def tracker_card(apps: list) -> ChatMessage:
+    text = tracker_table(apps)
+    items = []
+    for i, a in enumerate(sorted(apps, key=lambda x: x["updated"], reverse=True)[:8]):
+        status = a.get("status", "analyzed")
+        label, action, variant = NEXT_STATUS.get(status, ("Remove from list", "noop", "info"))
+        fit = "-" if a.get("fit") is None else a["fit"]
+        ats = "-" if a.get("ats") is None else a["ats"]
+        item = {
+            "id": f"app_{i}",
+            "title": a["company"],
+            "subtitle": a.get("role") or "-",
+            "badges": [{"label": status.title(), "variant": variant}],
+            "secondary_text": f"Fit {fit} · ATS {ats}",
+        }
+        if action != "noop":
+            item["primary_cta"] = {"label": label, "selection": {"action": action, "company": a["company"]}}
+        items.append(item)
+    if not items:
+        return chat(text)
+    return card(text, "carousel", {"title": "Your applications", "subtitle": "Tap to update a status", "items": items})
+
+
+CARD_ACTIONS = {
+    "practice_interview": "practice interview",
+    "ats_resume": "ATS resume",
+    "my_applications": "my applications",
+}
+STATUS_ACTIONS = {"mark_applied": "applied to", "mark_interviewing": "got an interview at", "mark_offer": "got an offer from"}
+
+
+def translate_card_reply(text: str, apps: list) -> str:
+    """Turn an ASI:One card click (JSON or planner prose) back into a JobFit command."""
+    data = None
+    t = text.strip()
+    if t.startswith("{"):
+        try:
+            data = json.loads(t)
+        except ValueError:
+            data = None
+    if isinstance(data, dict):
+        sel = data.get("selection") if isinstance(data.get("selection"), dict) else data
+        action = str(sel.get("action", ""))
+        company = str(sel.get("company", "")).strip()
+    else:
+        m = re.search(r"\b(practice_interview|ats_resume|my_applications|mark_applied|mark_interviewing|mark_offer)\b", t)
+        if not m:
+            return text
+        action, company = m.group(1), ""
+        for a in apps:
+            if a["company"].lower() in t.lower():
+                company = a["company"]
+                break
+    if action in CARD_ACTIONS:
+        return CARD_ACTIONS[action]
+    if action in STATUS_ACTIONS and company:
+        return f"{STATUS_ACTIONS[action]} {company}"
+    return text
+
+
 def new_state() -> dict:
     return {"job_url": None, "job_text": None, "resume": None, "report": None}
 
@@ -531,6 +640,10 @@ async def finish(ctx: Context, sid: str, p: dict, note: str = ""):
     if note:
         report = f"_{note}_\n\n{report}"
     await ctx.send(p["user"], chat(report))
+    try:
+        await ctx.send(p["user"], next_steps_card(p["posting"], p["score"]))
+    except Exception as e:  # noqa: BLE001
+        ctx.logger.error(f"card failed: {e}")
 
     state = ctx.storage.get(f"s:{p['user']}") or new_state()
     state["report"] = report
@@ -568,6 +681,11 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
 
     text = " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
     text = re.sub(r"^(@\S+\s*)+", "", text).strip()  # drop ASI:One @mentions
+    if text and ("{" in text[:3] or "_" in text):
+        translated = translate_card_reply(text, load_apps(ctx, sender))
+        if translated != text:
+            ctx.logger.info(f"Card reply -> {translated}")
+            text = translated
     if not text:
         ctx.storage.set(key, state)
         return
@@ -618,7 +736,7 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
 
     # ---- application tracker
     if low_short and re.search(r"\b(my applications|my apps|application tracker|show tracker|tracker|my jobs)\b", low_short):
-        await ctx.send(sender, chat(tracker_table(load_apps(ctx, sender))))
+        await ctx.send(sender, tracker_card(load_apps(ctx, sender)))
         return
     if low_short:
         for status, pat in STATUS_PATTERNS:
