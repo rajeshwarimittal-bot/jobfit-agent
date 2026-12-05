@@ -28,6 +28,7 @@ from uagents_core.contrib.protocols.chat import (
 
 READER_ADDRESS = "agent1qvqpyr9tm3vylgz2mjn723afju9lwzgcu5uzntwwup94dk3tzsunv49p4qf"
 SCORER_ADDRESS = "agent1q2e8cfspg2reqjpdcd6ute673htr3uqwvhyu96rlx96z5dwz8nru5lm6r4e"
+INTERVIEWER_ADDRESS = "agent1qvkg9ck0pe6uf02pmy6z96gv2r9gl9jun4mlwzspu40p8xnvketq785wljz"
 
 FALLBACK_SECONDS = 75
 URL_RE = re.compile(r"https?://\S+")
@@ -67,6 +68,27 @@ class ScoreResponse(Model):
     ats_score: int = 0
     ats_missing: List[str] = []
     ats_checks: List[str] = []
+
+
+class InterviewRequest(Model):
+    session_id: str
+    role: str = ""
+    company: str = ""
+    job_summary: str = ""
+    resume: str = ""
+    questions: List[str] = []
+    index: int = 0
+    scores: List[int] = []
+    answer: str = ""
+
+
+class InterviewReply(Model):
+    session_id: str
+    text: str
+    questions: List[str] = []
+    index: int = 0
+    scores: List[int] = []
+    done: bool = False
 
 
 
@@ -277,7 +299,8 @@ WELCOME = (
     "Send me **1) a job posting** (link or pasted text) and **2) your resume** (pasted text). "
     "My team of agents will read the posting, score your **fit** and your **ATS readiness** (how well "
     "applicant tracking systems will parse your resume), and give you ATS-friendly bullets, a cover note, "
-    "and interview prep.\n\nType 'reset' anytime to start over."
+    "and interview prep. Then type **practice interview** for a mock interview, or **my applications** "
+    "to see your job tracker.\n\nType 'reset' anytime to start over."
 )
 
 
@@ -334,7 +357,7 @@ Write the report with these sections:
 7. **Likely interview questions** (5, with a one-line tip each)
 8. **Networking notes**: two LinkedIn connection notes, each under 280 characters: one to a recruiter at the company, one to someone already in this role. Specific to this job and the user's real experience; friendly, no begging.
 
-Do not add a section 9 (it is added automatically). End with: "Reply **ATS resume** for a full ATS-friendly version of your resume." """,
+Do not add a section 9 (it is added automatically). End with: "Next: reply **ATS resume** for an ATS-friendly resume, **practice interview** for a mock interview with scoring, or **my applications** to see your tracker." """,
         max_tokens=3000,
     )
 
@@ -361,6 +384,92 @@ def people_links(role: str, company: str, resume: str) -> str:
             + links)
 
 
+# ------------------------------------------------------------------ application tracker
+STATUS_EMOJI = {"analyzed": "🔍", "applied": "📨", "interviewing": "🎤", "offer": "🎉", "rejected": "❌"}
+STATUS_PATTERNS = [
+    ("applied", r"^(?:i\s+)?(?:just\s+)?applied\s+(?:to|at|for)?\s*(.+)$"),
+    ("interviewing", r"^(?:i\s+)?(?:got|have)\s+(?:an?\s+)?interview\s+(?:at|with|for)\s+(.+)$"),
+    ("offer", r"^(?:i\s+)?(?:got|received)\s+(?:an?\s+)?offer\s+(?:from|at)\s+(.+)$"),
+    ("rejected", r"^(?:i\s+)?(?:got\s+)?rejected\s+(?:by|from|at)?\s*(.+)$"),
+]
+
+
+def load_apps(ctx: Context, sender: str) -> list:
+    return ctx.storage.get(f"apps:{sender}") or []
+
+
+def save_apps(ctx: Context, sender: str, apps: list):
+    ctx.storage.set(f"apps:{sender}", apps[-50:])
+
+
+def record_application(ctx: Context, sender: str, posting: dict, score: dict):
+    apps = load_apps(ctx, sender)
+    company = (posting.get("company") or "Unknown company").strip()
+    role = (posting.get("role") or "Unknown role").strip()
+    for a in apps:
+        if a["company"].lower() == company.lower() and a["role"].lower() == role.lower():
+            a.update({"fit": score.get("score", 0), "ats": score.get("ats_score", 0), "updated": time.time()})
+            break
+    else:
+        apps.append({"company": company, "role": role, "fit": score.get("score", 0),
+                     "ats": score.get("ats_score", 0), "status": "analyzed",
+                     "added": time.time(), "updated": time.time(), "applied_at": None})
+    save_apps(ctx, sender, apps)
+
+
+def update_status(ctx: Context, sender: str, status: str, name: str) -> str:
+    name = name.strip(" .!").strip()
+    apps = load_apps(ctx, sender)
+    match = [a for a in apps if name.lower() in a["company"].lower() or a["company"].lower() in name.lower()]
+    if match:
+        a = max(match, key=lambda x: x["updated"])
+    else:
+        a = {"company": name.title(), "role": "-", "fit": None, "ats": None, "status": "analyzed",
+             "added": time.time(), "updated": time.time(), "applied_at": None}
+        apps.append(a)
+    a["status"] = status
+    a["updated"] = time.time()
+    if status == "applied":
+        a["applied_at"] = time.time()
+    save_apps(ctx, sender, apps)
+    tips = {
+        "applied": "I'll remind you to follow up in 7 days. Tip: message a recruiter now using the LinkedIn notes from your report.",
+        "interviewing": "Type **practice interview** to rehearse for it now.",
+        "offer": "Huge congrats! Compare offers carefully before you accept.",
+        "rejected": "Sorry! Every rejection is practice. Ask for feedback and keep going.",
+    }
+    return (f"{STATUS_EMOJI[status]} Updated **{a['company']}** to **{status}**. {tips[status]}\n\n"
+            + tracker_table(apps))
+
+
+def tracker_table(apps: list) -> str:
+    if not apps:
+        return ("Your tracker is empty. Send a job posting and your resume, and I'll add the job automatically.")
+    now = time.time()
+    rows = ["| | Company | Role | Fit | ATS | Status |", "|---|---|---|---|---|---|"]
+    reminders = []
+    for a in sorted(apps, key=lambda x: x["updated"], reverse=True):
+        fit = "-" if a.get("fit") is None else f"{a['fit']}"
+        ats = "-" if a.get("ats") is None else f"{a['ats']}"
+        rows.append(f"| {STATUS_EMOJI.get(a['status'], '•')} | {a['company']} | {a['role']} | {fit} | {ats} | {a['status']} |")
+        if a["status"] == "applied" and a.get("applied_at") and now - a["applied_at"] > 7 * 86400:
+            days = int((now - a["applied_at"]) // 86400)
+            reminders.append(f"⏰ **Follow up with {a['company']}**: you applied {days} days ago.")
+        if a["status"] == "analyzed" and a.get("fit") and a["fit"] >= 60:
+            reminders.append(f"👉 **{a['company']}** is a good fit ({a['fit']}/100). Apply, then tell me \"applied to {a['company']}\".")
+    counts = {}
+    for a in apps:
+        counts[a["status"]] = counts.get(a["status"], 0) + 1
+    summary = " · ".join(f"{STATUS_EMOJI.get(k, '')} {v} {k}" for k, v in counts.items())
+    out = "📋 **Your applications**\n\n" + "\n".join(rows) + f"\n\n{summary}"
+    if reminders:
+        out += "\n\n" + "\n".join(reminders[:5])
+    out += ("\n\nUpdate me anytime: \"applied to Acme\", \"got an interview at Acme\", "
+            "\"got an offer from Acme\", \"rejected by Acme\".")
+    return out
+
+
+
 async def finish(ctx: Context, sid: str, p: dict, note: str = ""):
     """Write the final report and send it to the user."""
     report = write_report(p["posting"], p["score"], p["resume"])
@@ -371,7 +480,13 @@ async def finish(ctx: Context, sid: str, p: dict, note: str = ""):
 
     state = ctx.storage.get(f"s:{p['user']}") or new_state()
     state["report"] = report
+    state["posting"] = p["posting"]
+    state["interview"] = None
     ctx.storage.set(f"s:{p['user']}", state)
+    try:
+        record_application(ctx, p["user"], p["posting"], p["score"])
+    except Exception as e:  # noqa: BLE001
+        ctx.logger.error(f"tracker update failed: {e}")
 
     pending = ctx.storage.get("pending") or {}
     pending.pop(sid, None)
@@ -410,6 +525,53 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         ctx.storage.set(key, new_state())
         await ctx.send(sender, chat("Fresh start! " + WELCOME))
         return
+
+    low_short = text.lower().strip(" .!?") if len(text) < 160 else ""
+
+    # ---- mock interview in progress: treat the message as an answer
+    iv = state.get("interview")
+    if iv and iv.get("active"):
+        if re.search(r"\b(stop|end|quit|cancel)\s+(the\s+)?interview\b", low_short):
+            state["interview"] = None
+            ctx.storage.set(key, state)
+            await ctx.send(sender, chat("Interview stopped. Type **practice interview** to start again anytime."))
+            return
+        sid = str(uuid4())
+        ctx.storage.set(f"iv:{sid}", sender)
+        post = state.get("posting") or {}
+        await ctx.send(INTERVIEWER_ADDRESS, InterviewRequest(
+            session_id=sid, role=post.get("role", ""), company=post.get("company", ""),
+            job_summary=post.get("summary", ""), resume=(state.get("resume") or "")[:3000],
+            questions=iv["questions"], index=iv["index"], scores=iv["scores"], answer=text))
+        await ctx.send(sender, chat("📝 Got your answer. My **Interview Coach** agent is scoring it..."))
+        return
+
+    # ---- start a mock interview
+    if low_short and re.search(r"\b(practice interview|mock interview|interview me|start (an |the )?interview|interview practice)\b", low_short):
+        if not state.get("posting"):
+            await ctx.send(sender, chat("Send me a job posting and your resume first, then type **practice interview** "
+                                        "and I'll interview you for that exact role."))
+            return
+        sid = str(uuid4())
+        ctx.storage.set(f"iv:{sid}", sender)
+        post = state["posting"]
+        await ctx.send(INTERVIEWER_ADDRESS, InterviewRequest(
+            session_id=sid, role=post.get("role", ""), company=post.get("company", ""),
+            job_summary=post.get("summary", ""), resume=(state.get("resume") or "")[:3000]))
+        await ctx.send(sender, chat("🎤 Calling my **Interview Coach** agent to prepare questions for "
+                                    f"**{post.get('role', 'this role')}** at **{post.get('company', 'the company')}**..."))
+        return
+
+    # ---- application tracker
+    if low_short and re.search(r"\b(my applications|my apps|application tracker|show tracker|tracker|my jobs)\b", low_short):
+        await ctx.send(sender, chat(tracker_table(load_apps(ctx, sender))))
+        return
+    if low_short:
+        for status, pat in STATUS_PATTERNS:
+            m = re.match(pat, low_short)
+            if m and m.group(1).strip():
+                await ctx.send(sender, chat(update_status(ctx, sender, status, m.group(1))))
+                return
 
     # 1) figure out what the user just sent
     url = URL_RE.search(text)
@@ -514,6 +676,26 @@ async def on_score(ctx: Context, sender: str, resp: ScoreResponse):
     await finish(ctx, resp.session_id, p)
 
 
+@agent.on_message(model=InterviewReply)
+async def on_interview(ctx: Context, sender: str, resp: InterviewReply):
+    user = ctx.storage.get(f"iv:{resp.session_id}")
+    if not user:
+        return
+    key = f"s:{user}"
+    state = ctx.storage.get(key) or new_state()
+    state["interview"] = None if resp.done else {
+        "active": True, "questions": resp.questions, "index": resp.index, "scores": resp.scores}
+    ctx.storage.set(key, state)
+    if resp.done and resp.scores:
+        apps = load_apps(ctx, user)
+        post = state.get("posting") or {}
+        for a in apps:
+            if a["company"].lower() == (post.get("company") or "").lower():
+                a["interview_avg"] = round(sum(resp.scores) / len(resp.scores), 1)
+        save_apps(ctx, user, apps)
+    await ctx.send(user, chat(resp.text))
+
+
 # ------------------------------------------------------------------ safety net
 @agent.on_interval(period=15.0)
 async def fallback(ctx: Context):
@@ -549,6 +731,7 @@ async def startup(ctx: Context):
     ctx.logger.info(f"JobFit Coach ready at {agent.address}")
     ctx.logger.info(f"Reader: {READER_ADDRESS}")
     ctx.logger.info(f"Scorer: {SCORER_ADDRESS}")
+    ctx.logger.info(f"Interviewer: {INTERVIEWER_ADDRESS}")
 
 
 agent.include(chat_proto, publish_manifest=True)
