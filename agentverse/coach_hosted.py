@@ -316,6 +316,14 @@ def new_state() -> dict:
     return {"job_url": None, "job_text": None, "resume": None, "report": None}
 
 
+RESUME_SIGNALS = [
+    r"\beducation\b", r"\bexperience\b", r"\bskills\b", r"\bgpa\b",
+    r"[\w.]*@[\w-]+\.(com|edu|org|net)|linkedin\.com/in/",
+    r"\b(b\.s\.|b\.a\.|bachelor|master'?s|m\.s\.|university|college)\b",
+    r"\b(projects?|certifications?|leadership|relevant courses?)\b",
+    r"\b(19|20)\d\d\s*[-–—]\s*((19|20)\d\d|present)\b",
+]
+
 def classify(text: str) -> dict:
     """Decide whether a message contains a job posting, a resume, or a question."""
     if len(text) < 60 and not URL_RE.search(text):
@@ -611,8 +619,19 @@ async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
         kind["has_job"] = True
     if len(text) > 150 and re.search(r"\b(my resume|resume:|cv:|education:|work experience)\b", low):
         kind["has_resume"] = True
-    if kind["has_job"] and kind["has_resume"] and "resume" not in low:
-        kind["has_resume"] = False
+    resume_signals = sum(bool(re.search(p_, low)) for p_ in RESUME_SIGNALS)
+    if len(text) > 300 and resume_signals >= 4:
+        kind["has_resume"] = True
+    if kind["has_job"] and kind["has_resume"]:
+        had_job = bool(state.get("job_url") or state.get("job_text"))
+        if had_job and not state.get("resume"):
+            kind["has_job"] = False  # we were waiting for a resume
+        elif state.get("resume") and not had_job:
+            kind["has_resume"] = False  # we were waiting for a job
+        elif resume_signals >= 4:
+            kind["has_job"] = False
+        elif "resume" not in low:
+            kind["has_resume"] = False
 
     got_new = False
     if url:
