@@ -90,4 +90,4 @@ For **each** agent: open the **Agent Inspector** link printed in its terminal, c
 Type `reset` anytime to start over.
 
 ## Demo video
-PASTE_VIDEO_LINK
+[Watch the 4-minute demo](https://drive.google.com/file/d/1Np9rleCON3ITqiNbpQv8ei_UzjfC_a6j/view) · [Shared ASI:One chat](https://asi1.ai/shared-chat/8dc0d975-2796-4199-baba-c25479030434)
